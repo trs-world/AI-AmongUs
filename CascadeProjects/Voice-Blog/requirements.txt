@@ -1,0 +1,7 @@
+typer==0.12.3
+rich==13.9.4
+faster-whisper==1.1.0
+janome==0.5.0
+python-dotenv==1.0.1
+requests==2.32.3
+click==8.1.7

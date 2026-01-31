@@ -1,0 +1,1 @@
+python -m voice_blog pipeline radio.mp4 --out-dir out --title "ラジオのタイトル" --use-ai
