@@ -1,0 +1,364 @@
+<!DOCTYPE html>
+<html lang="ja">
+
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>どもり島 - スローライフ</title>
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    html,
+    body {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: #1a1a2e;
+    }
+
+    #renderCanvas {
+      width: 100%;
+      height: 100%;
+      display: block;
+      outline: none;
+      touch-action: none;
+    }
+
+    /* ── UI Overlay ── */
+    #ui-overlay {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      z-index: 10;
+      font-family: 'Segoe UI', 'Hiragino Sans', sans-serif;
+    }
+
+    #hud {
+      position: absolute;
+      top: 16px;
+      left: 16px;
+      background: rgba(255, 255, 255, 0.88);
+      border-radius: 14px;
+      padding: 14px 20px;
+      min-width: 200px;
+      box-shadow: 0 2px 12px rgba(0, 0, 0, 0.12);
+      pointer-events: auto;
+    }
+
+    #hud h3 {
+      font-size: 13px;
+      color: #666;
+      margin-bottom: 6px;
+    }
+
+    #hud .stat {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 18px;
+      font-weight: 700;
+      margin: 4px 0;
+    }
+
+    #hud .stat .icon {
+      font-size: 22px;
+    }
+
+    #hud .stat .val {
+      color: #333;
+    }
+
+    #hud .controls {
+      margin-top: 10px;
+      font-size: 11px;
+      color: #888;
+      line-height: 1.6;
+    }
+
+    /* ── Speech Bubble ── */
+    #speech-bubble {
+      display: none;
+      position: absolute;
+      bottom: 80px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: rgba(255, 255, 255, 0.95);
+      border-radius: 18px;
+      padding: 18px 26px;
+      max-width: 420px;
+      min-width: 200px;
+      box-shadow: 0 4px 20px rgba(0, 0, 0, 0.15);
+      pointer-events: auto;
+      text-align: center;
+    }
+
+    #speech-bubble .npc-name {
+      font-size: 13px;
+      font-weight: 700;
+      color: #e07856;
+      margin-bottom: 6px;
+    }
+
+    #speech-bubble .npc-text {
+      font-size: 15px;
+      color: #333;
+      line-height: 1.6;
+    }
+
+    #speech-bubble::after {
+      content: '';
+      position: absolute;
+      bottom: -12px;
+      left: 50%;
+      transform: translateX(-50%);
+      border: 8px solid transparent;
+      border-top-color: rgba(255, 255, 255, 0.95);
+    }
+
+    /* ── Shop UI ── */
+    #shop-ui {
+      display: none;
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      background: rgba(255, 248, 240, 0.97);
+      border-radius: 18px;
+      padding: 24px 32px;
+      min-width: 340px;
+      max-width: 500px;
+      box-shadow: 0 6px 30px rgba(0, 0, 0, 0.2);
+      pointer-events: auto;
+    }
+
+    #shop-ui h2 {
+      font-size: 20px;
+      color: #7a5230;
+      margin-bottom: 14px;
+      text-align: center;
+    }
+
+    #shop-ui .shop-section {
+      margin-bottom: 16px;
+    }
+
+    #shop-ui .shop-section h3 {
+      font-size: 14px;
+      color: #999;
+      margin-bottom: 6px;
+    }
+
+    #shop-ui .shop-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      background: #fff;
+      border-radius: 10px;
+      padding: 10px 14px;
+      margin: 6px 0;
+      box-shadow: 0 1px 4px rgba(0, 0, 0, 0.06);
+    }
+
+    #shop-ui .shop-item .item-name {
+      font-weight: 600;
+      color: #444;
+    }
+
+    #shop-ui .shop-item .item-price {
+      color: #d4a532;
+      font-weight: 700;
+    }
+
+    #shop-ui button {
+      cursor: pointer;
+      border: none;
+      border-radius: 8px;
+      padding: 8px 16px;
+      font-size: 13px;
+      font-weight: 600;
+      transition: all 0.15s;
+    }
+
+    #shop-ui .buy-btn {
+      background: #f0c040;
+      color: #5a3e10;
+    }
+
+    #shop-ui .buy-btn:hover {
+      background: #e6b030;
+    }
+
+    #shop-ui .sell-btn {
+      background: #6bc46b;
+      color: #fff;
+    }
+
+    #shop-ui .sell-btn:hover {
+      background: #5ab35a;
+    }
+
+    #shop-ui .close-btn {
+      display: block;
+      margin: 10px auto 0;
+      background: #ddd;
+      color: #666;
+    }
+
+    #shop-ui .close-btn:hover {
+      background: #ccc;
+    }
+
+    /* ── Inventory UI ── */
+    #inventory-ui {
+      display: none;
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      background: rgba(245, 250, 255, 0.97);
+      border-radius: 18px;
+      padding: 24px 32px;
+      min-width: 300px;
+      max-width: 420px;
+      box-shadow: 0 6px 30px rgba(0, 0, 0, 0.2);
+      pointer-events: auto;
+      max-height: 60vh;
+      overflow-y: auto;
+    }
+
+    #inventory-ui h2 {
+      font-size: 20px;
+      color: #3a5a7a;
+      margin-bottom: 14px;
+      text-align: center;
+    }
+
+    #inventory-ui .inv-empty {
+      text-align: center;
+      color: #999;
+      padding: 20px 0;
+    }
+
+    #inventory-ui .inv-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      background: #fff;
+      border-radius: 10px;
+      padding: 10px 14px;
+      margin: 6px 0;
+      box-shadow: 0 1px 4px rgba(0, 0, 0, 0.06);
+    }
+
+    #inventory-ui .inv-item .item-name {
+      font-weight: 600;
+      color: #444;
+    }
+
+    #inventory-ui .inv-place-btn {
+      background: #5b9bd5;
+      color: #fff;
+      cursor: pointer;
+      border: none;
+      border-radius: 8px;
+      padding: 8px 16px;
+      font-size: 13px;
+      font-weight: 600;
+    }
+
+    #inventory-ui .inv-place-btn:hover {
+      background: #4a8bc5;
+    }
+
+    #inventory-ui .inv-close-btn {
+      display: block;
+      margin: 10px auto 0;
+      background: #ddd;
+      color: #666;
+      cursor: pointer;
+      border: none;
+      border-radius: 8px;
+      padding: 8px 16px;
+      font-size: 13px;
+      font-weight: 600;
+    }
+
+    #inventory-ui .inv-close-btn:hover {
+      background: #ccc;
+    }
+
+    /* ── Interact Prompt ── */
+    #interact-prompt {
+      display: none;
+      position: absolute;
+      bottom: 30px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: rgba(0, 0, 0, 0.6);
+      color: #fff;
+      border-radius: 10px;
+      padding: 8px 18px;
+      font-size: 14px;
+      font-weight: 500;
+    }
+  </style>
+</head>
+
+<body>
+  <canvas id="renderCanvas"></canvas>
+
+  <div id="ui-overlay">
+    <div id="hud">
+      <h3>🏝️ どもり島</h3>
+      <div class="stat"><span class="icon">🪙</span><span class="val" id="coin-count">0</span></div>
+      <div class="stat"><span class="icon">🎒</span><span class="val" id="item-count">0</span></div>
+      <div class="stat"><span class="icon">🏠</span><span class="val" id="loan-display">ローン: 100🪙</span></div>
+      <div class="controls">
+        WASD：移動 ／ Shift：ダッシュ<br>
+        E：話す / 拾う<br>
+        P+移動：家具を押す<br>
+        O：家具一覧 ／ Z：家具を収納
+      </div>
+    </div>
+
+    <div id="speech-bubble">
+      <div class="npc-name" id="speech-name"></div>
+      <div class="npc-text" id="speech-text"></div>
+    </div>
+
+    <div id="shop-ui">
+      <h2>🦝 たぬきショップ</h2>
+      <div class="shop-section">
+        <h3>💰 アイテム売却</h3>
+        <div class="shop-item">
+          <span class="item-name">所持アイテムを全て売る</span>
+          <button class="sell-btn" id="sell-all-btn">売却</button>
+        </div>
+      </div>
+      <div class="shop-section">
+        <h3>🪑 家具を買う</h3>
+        <div id="furniture-list"></div>
+      </div>
+      <button class="close-btn" id="shop-close-btn">閉じる</button>
+    </div>
+
+    <div id="inventory-ui">
+      <h2>🏠 もちもの家具</h2>
+      <div id="inventory-list"></div>
+      <button class="inv-close-btn" id="inv-close-btn">閉じる</button>
+    </div>
+
+    <div id="interact-prompt" id="interact-prompt"></div>
+  </div>
+
+  <script type="module" src="/src/main.ts"></script>
+</body>
+
+</html>
