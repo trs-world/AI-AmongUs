@@ -20,6 +20,7 @@ export interface UIContext {
         onClose: () => void
     ): void;
     hideInventory(): void;
+    showNotification(text: string): void;
 }
 
 export function initUI(): UIContext {
@@ -165,6 +166,22 @@ export function initUI(): UIContext {
 
         hideInventory() {
             inventoryUI.style.display = "none";
+        },
+
+        showNotification(text: string) {
+            // Create toast notification element
+            const toast = document.createElement("div");
+            toast.textContent = text;
+            toast.style.cssText = `
+                position: fixed; top: 20px; right: 20px;
+                background: rgba(0,0,0,0.78); color: #fff;
+                padding: 12px 24px; border-radius: 12px;
+                font-size: 15px; font-weight: 600;
+                z-index: 100; pointer-events: none;
+                animation: toast-fade 2s ease forwards;
+            `;
+            document.body.appendChild(toast);
+            setTimeout(() => { toast.remove(); }, 2200);
         },
     };
 }

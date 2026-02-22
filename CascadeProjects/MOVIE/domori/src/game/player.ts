@@ -5,6 +5,10 @@ import {
 import type { World, CollisionBox } from "./createScene";
 import { isOnIsland } from "./createScene";
 
+/** 施設退出時に呼ばれるコールバック */
+let _onExitInterior: ((world: World) => void) | null = null;
+export function setOnExitInterior(cb: (world: World) => void) { _onExitInterior = cb; }
+
 export interface Player {
     root: TransformNode;
     body: Mesh;
@@ -102,6 +106,8 @@ function exitInterior(player: Player, world: World) {
     const cam = world.camera;
     cam.radius = OUT_R; cam.lowerRadiusLimit = OUT_R; cam.upperRadiusLimit = OUT_R;
     cam.beta = OUT_BETA; cam.lowerBetaLimit = OUT_BETA; cam.upperBetaLimit = OUT_BETA;
+    // コールバック
+    if (_onExitInterior) _onExitInterior(world);
 }
 
 /* ── Update ── */

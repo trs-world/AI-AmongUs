@@ -46,6 +46,16 @@ export const FURNITURE_CATALOG: FurnitureCatalog[] = [
     { kind: "bookshelf", label: "本棚", price: 45 },
     { kind: "lamp", label: "ランプ", price: 20 },
     { kind: "plant", label: "観葉植物", price: 25 },
+    { kind: "bed", label: "ベッド", price: 60 },
+    { kind: "dresser", label: "タンス", price: 50 },
+    { kind: "sofa", label: "ソファ", price: 55 },
+    { kind: "clock", label: "置き時計", price: 35 },
+    { kind: "rug", label: "ラグ", price: 40 },
+    { kind: "tv", label: "テレビ", price: 70 },
+    { kind: "kitchen", label: "キッチン台", price: 80 },
+    { kind: "aquarium", label: "水槽", price: 65 },
+    { kind: "fireplace", label: "暖炉", price: 90 },
+    { kind: "piano", label: "ピアノ", price: 100 },
 ];
 
 function mat(scene: Scene, color: Color3, name: string): StandardMaterial {
@@ -220,6 +230,201 @@ function buildFurnitureMesh(scene: Scene, kind: string, pos: Vector3, id: string
                 leaf.material = mat(scene, new Color3(0.3 + Math.random() * 0.15, 0.65 + Math.random() * 0.1, 0.3), `plantLeafMat_${id}_${l}`);
                 leaf.parent = root;
             }
+            break;
+        }
+        case "sofa": {
+            w = 1.0; d = 0.5;
+            // seat
+            const sfSeat = MeshBuilder.CreateBox(`sofa_seat_${id}`, { width: 1.0, height: 0.2, depth: 0.5 }, scene);
+            sfSeat.position = new Vector3(0, 0.2, 0);
+            sfSeat.material = mat(scene, new Color3(0.75, 0.35, 0.35), `sofaSeatMat_${id}`);
+            sfSeat.parent = root;
+            // back
+            const sfBack = MeshBuilder.CreateBox(`sofa_back_${id}`, { width: 1.0, height: 0.35, depth: 0.12 }, scene);
+            sfBack.position = new Vector3(0, 0.48, -0.2);
+            sfBack.material = mat(scene, new Color3(0.7, 0.3, 0.3), `sofaBackMat_${id}`);
+            sfBack.parent = root;
+            // armrests
+            for (const sx of [-0.48, 0.48]) {
+                const arm = MeshBuilder.CreateBox(`sofa_arm_${id}_${sx}`, { width: 0.1, height: 0.3, depth: 0.5 }, scene);
+                arm.position = new Vector3(sx, 0.35, 0);
+                arm.material = mat(scene, new Color3(0.7, 0.3, 0.3), `sofaArmMat_${id}_${sx}`);
+                arm.parent = root;
+            }
+            // cushions
+            for (const cx of [-0.25, 0.25]) {
+                const cush = MeshBuilder.CreateBox(`sofa_cush_${id}_${cx}`, { width: 0.35, height: 0.08, depth: 0.35 }, scene);
+                cush.position = new Vector3(cx, 0.34, 0.02);
+                cush.material = mat(scene, new Color3(0.85, 0.45, 0.45), `sofaCushMat_${id}_${cx}`);
+                cush.parent = root;
+            }
+            break;
+        }
+        case "clock": {
+            w = 0.25; d = 0.25;
+            // base
+            const clkBase = MeshBuilder.CreateCylinder(`clock_base_${id}`, { height: 0.05, diameter: 0.2, tessellation: 10 }, scene);
+            clkBase.position = new Vector3(0, 0.025, 0);
+            clkBase.material = mat(scene, new Color3(0.5, 0.38, 0.28), `clockBaseMat_${id}`);
+            clkBase.parent = root;
+            // body
+            const clkBody = MeshBuilder.CreateCylinder(`clock_body_${id}`, { height: 0.5, diameter: 0.15, tessellation: 10 }, scene);
+            clkBody.position = new Vector3(0, 0.3, 0);
+            clkBody.material = mat(scene, new Color3(0.6, 0.45, 0.32), `clockBodyMat_${id}`);
+            clkBody.parent = root;
+            // face
+            const clkFace = MeshBuilder.CreateCylinder(`clock_face_${id}`, { height: 0.04, diameter: 0.25, tessellation: 16 }, scene);
+            clkFace.position = new Vector3(0, 0.58, 0);
+            clkFace.material = mat(scene, new Color3(0.95, 0.92, 0.85), `clockFaceMat_${id}`);
+            clkFace.parent = root;
+            // top knob
+            const clkKnob = MeshBuilder.CreateSphere(`clock_knob_${id}`, { diameter: 0.08, segments: 6 }, scene);
+            clkKnob.position = new Vector3(0, 0.64, 0);
+            clkKnob.material = mat(scene, new Color3(0.85, 0.7, 0.4), `clockKnobMat_${id}`);
+            clkKnob.parent = root;
+            break;
+        }
+        case "rug": {
+            w = 1.2; d = 0.8;
+            // flat rug
+            const rugMesh = MeshBuilder.CreateBox(`rug_${id}`, { width: 1.2, height: 0.03, depth: 0.8 }, scene);
+            rugMesh.position = new Vector3(0, 0.015, 0);
+            rugMesh.material = mat(scene, new Color3(0.7, 0.45, 0.55), `rugMat_${id}`);
+            rugMesh.parent = root;
+            // border stripe
+            const rugBorder = MeshBuilder.CreateBox(`rug_border_${id}`, { width: 1.1, height: 0.035, depth: 0.7 }, scene);
+            rugBorder.position = new Vector3(0, 0.018, 0);
+            rugBorder.material = mat(scene, new Color3(0.85, 0.6, 0.65), `rugBorderMat_${id}`);
+            rugBorder.parent = root;
+            // center pattern
+            const rugCenter = MeshBuilder.CreateBox(`rug_center_${id}`, { width: 0.4, height: 0.04, depth: 0.3 }, scene);
+            rugCenter.position = new Vector3(0, 0.02, 0);
+            rugCenter.material = mat(scene, new Color3(0.95, 0.8, 0.7), `rugCenterMat_${id}`);
+            rugCenter.parent = root;
+            break;
+        }
+        case "tv": {
+            w = 0.8; d = 0.25;
+            // stand
+            const tvStand = MeshBuilder.CreateBox(`tv_stand_${id}`, { width: 0.6, height: 0.35, depth: 0.25 }, scene);
+            tvStand.position = new Vector3(0, 0.175, 0);
+            tvStand.material = mat(scene, new Color3(0.3, 0.28, 0.25), `tvStandMat_${id}`);
+            tvStand.parent = root;
+            // screen
+            const tvScreen = MeshBuilder.CreateBox(`tv_screen_${id}`, { width: 0.75, height: 0.45, depth: 0.04 }, scene);
+            tvScreen.position = new Vector3(0, 0.58, 0);
+            tvScreen.material = mat(scene, new Color3(0.12, 0.12, 0.15), `tvScreenMat_${id}`);
+            tvScreen.parent = root;
+            // bezel
+            const tvBezel = MeshBuilder.CreateBox(`tv_bezel_${id}`, { width: 0.8, height: 0.5, depth: 0.03 }, scene);
+            tvBezel.position = new Vector3(0, 0.58, -0.02);
+            tvBezel.material = mat(scene, new Color3(0.2, 0.2, 0.22), `tvBezelMat_${id}`);
+            tvBezel.parent = root;
+            break;
+        }
+        case "kitchen": {
+            w = 1.0; d = 0.5;
+            // counter
+            const counter = MeshBuilder.CreateBox(`kit_counter_${id}`, { width: 1.0, height: 0.6, depth: 0.5 }, scene);
+            counter.position = new Vector3(0, 0.3, 0);
+            counter.material = mat(scene, new Color3(0.85, 0.82, 0.78), `kitCounterMat_${id}`);
+            counter.parent = root;
+            // top surface
+            const kitTop = MeshBuilder.CreateBox(`kit_top_${id}`, { width: 1.0, height: 0.04, depth: 0.5 }, scene);
+            kitTop.position = new Vector3(0, 0.62, 0);
+            kitTop.material = mat(scene, new Color3(0.6, 0.58, 0.55), `kitTopMat_${id}`);
+            kitTop.parent = root;
+            // sink (indent)
+            const sink = MeshBuilder.CreateBox(`kit_sink_${id}`, { width: 0.3, height: 0.05, depth: 0.25 }, scene);
+            sink.position = new Vector3(-0.2, 0.59, 0);
+            sink.material = mat(scene, new Color3(0.5, 0.5, 0.52), `kitSinkMat_${id}`);
+            sink.parent = root;
+            // faucet
+            const faucet = MeshBuilder.CreateCylinder(`kit_faucet_${id}`, { height: 0.18, diameter: 0.03, tessellation: 8 }, scene);
+            faucet.position = new Vector3(-0.2, 0.73, -0.08);
+            faucet.material = mat(scene, new Color3(0.7, 0.7, 0.72), `kitFaucetMat_${id}`);
+            faucet.parent = root;
+            break;
+        }
+        case "aquarium": {
+            w = 0.6; d = 0.3;
+            // stand legs
+            const aqStand = MeshBuilder.CreateBox(`aq_stand_${id}`, { width: 0.55, height: 0.35, depth: 0.28 }, scene);
+            aqStand.position = new Vector3(0, 0.175, 0);
+            aqStand.material = mat(scene, new Color3(0.35, 0.32, 0.28), `aqStandMat_${id}`);
+            aqStand.parent = root;
+            // tank
+            const tank = MeshBuilder.CreateBox(`aq_tank_${id}`, { width: 0.55, height: 0.35, depth: 0.28 }, scene);
+            tank.position = new Vector3(0, 0.53, 0);
+            const tankMat = mat(scene, new Color3(0.4, 0.7, 0.85), `aqTankMat_${id}`);
+            tankMat.alpha = 0.5;
+            tank.material = tankMat;
+            tank.parent = root;
+            // gravel
+            const gravel = MeshBuilder.CreateBox(`aq_gravel_${id}`, { width: 0.5, height: 0.05, depth: 0.24 }, scene);
+            gravel.position = new Vector3(0, 0.38, 0);
+            gravel.material = mat(scene, new Color3(0.75, 0.7, 0.55), `aqGravelMat_${id}`);
+            gravel.parent = root;
+            // fish (2 small spheres)
+            for (let fi = 0; fi < 2; fi++) {
+                const fish = MeshBuilder.CreateSphere(`aq_fish_${id}_${fi}`, { diameter: 0.06, segments: 6 }, scene);
+                fish.position = new Vector3(-0.1 + fi * 0.2, 0.5 + fi * 0.08, 0);
+                fish.material = mat(scene, fi === 0 ? new Color3(1, 0.5, 0.2) : new Color3(0.9, 0.3, 0.3), `aqFishMat_${id}_${fi}`);
+                fish.parent = root;
+            }
+            break;
+        }
+        case "fireplace": {
+            w = 0.8; d = 0.4;
+            // base
+            const fpBase = MeshBuilder.CreateBox(`fp_base_${id}`, { width: 0.8, height: 0.7, depth: 0.4 }, scene);
+            fpBase.position = new Vector3(0, 0.35, 0);
+            fpBase.material = mat(scene, new Color3(0.55, 0.45, 0.4), `fpBaseMat_${id}`);
+            fpBase.parent = root;
+            // opening
+            const fpOpen = MeshBuilder.CreateBox(`fp_open_${id}`, { width: 0.5, height: 0.4, depth: 0.15 }, scene);
+            fpOpen.position = new Vector3(0, 0.28, 0.15);
+            fpOpen.material = mat(scene, new Color3(0.15, 0.12, 0.1), `fpOpenMat_${id}`);
+            fpOpen.parent = root;
+            // chimney
+            const chimney = MeshBuilder.CreateBox(`fp_chimney_${id}`, { width: 0.35, height: 0.4, depth: 0.2 }, scene);
+            chimney.position = new Vector3(0, 0.9, 0);
+            chimney.material = mat(scene, new Color3(0.5, 0.4, 0.35), `fpChimneyMat_${id}`);
+            chimney.parent = root;
+            // fire glow
+            const fire = MeshBuilder.CreateSphere(`fp_fire_${id}`, { diameter: 0.2, segments: 6 }, scene);
+            fire.position = new Vector3(0, 0.22, 0.12);
+            const fireMat = mat(scene, new Color3(1, 0.6, 0.15), `fpFireMat_${id}`);
+            fireMat.emissiveColor = new Color3(1, 0.5, 0.1);
+            fire.material = fireMat;
+            fire.parent = root;
+            break;
+        }
+        case "piano": {
+            w = 1.0; d = 0.5;
+            // body
+            const piBody = MeshBuilder.CreateBox(`pi_body_${id}`, { width: 1.0, height: 0.6, depth: 0.5 }, scene);
+            piBody.position = new Vector3(0, 0.3, 0);
+            piBody.material = mat(scene, new Color3(0.12, 0.1, 0.1), `piBodyMat_${id}`);
+            piBody.parent = root;
+            // keyboard
+            const piKeys = MeshBuilder.CreateBox(`pi_keys_${id}`, { width: 0.9, height: 0.03, depth: 0.12 }, scene);
+            piKeys.position = new Vector3(0, 0.62, 0.2);
+            piKeys.material = mat(scene, new Color3(0.95, 0.93, 0.88), `piKeysMat_${id}`);
+            piKeys.parent = root;
+            // black keys
+            for (let bk = 0; bk < 5; bk++) {
+                const blk = MeshBuilder.CreateBox(`pi_bk_${id}_${bk}`, { width: 0.04, height: 0.04, depth: 0.07 }, scene);
+                blk.position = new Vector3(-0.35 + bk * 0.18, 0.65, 0.17);
+                blk.material = mat(scene, new Color3(0.1, 0.08, 0.08), `piBkMat_${id}_${bk}`);
+                blk.parent = root;
+            }
+            // music stand
+            const stand = MeshBuilder.CreateBox(`pi_stand_${id}`, { width: 0.6, height: 0.25, depth: 0.02 }, scene);
+            stand.position = new Vector3(0, 0.78, 0.03);
+            stand.rotation.x = -0.3;
+            stand.material = mat(scene, new Color3(0.15, 0.12, 0.12), `piStandMat_${id}`);
+            stand.parent = root;
             break;
         }
         default: {

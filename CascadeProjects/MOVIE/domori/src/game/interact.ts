@@ -5,8 +5,9 @@ import { rebuildPlayerHouse, type World } from "./createScene";
 import type { UIContext } from "../ui/ui";
 import type { FurnitureContext } from "./furniture";
 import { createFurniture, FURNITURE_CATALOG, placeFurnitureInRoom, pickupNearbyFurniture } from "./furniture";
+import { saveGame } from "./save";
 
-interface GameState {
+export interface GameState {
     coins: number;
     inventoryCount: number;
     rareCount: number;
@@ -27,7 +28,7 @@ export function setupInteraction(
     world: World,
     ui: UIContext,
     furnitureCtx: FurnitureContext
-): void {
+): GameState {
     const state: GameState = {
         coins: 0,
         inventoryCount: 0,
@@ -278,4 +279,16 @@ export function setupInteraction(
             state.isTalking = true;
         }
     });
+
+    // ── S key handler (Save) ──
+    scene.onKeyboardObservable.add((info) => {
+        if (info.type !== KeyboardEventTypes.KEYDOWN) return;
+        if (info.event.key !== "5") return;
+        if (state.shopOpen || state.isTalking || state.inventoryOpen) return;
+
+        saveGame(state, player, world, furnitureCtx);
+        ui.showNotification("💾 セーブしました！");
+    });
+
+    return state;
 }

@@ -522,3 +522,44 @@ export function rebuildPlayerHouse(scene: Scene, world: World): void {
     for (const h of world.houses) world.allWalls.push(h.collision);
     for (const r of world.interiors) world.allWalls.push(...r.walls);
 }
+
+/* ── Item Respawn (random positions on island) ── */
+export function respawnItems(world: World): void {
+    for (const item of world.items) {
+        if (!item.collected) continue;
+        // レアアイテムは30%の確率でリスポーン、通常は100%
+        const chance = item.kind === "rare" ? 0.3 : 1.0;
+        if (Math.random() < chance) {
+            // ランダムな島の上の位置を生成
+            const pos = randomIslandPos(world);
+            item.mesh.position.x = pos.x;
+            item.mesh.position.z = pos.z;
+            item.collected = false;
+            item.mesh.setEnabled(true);
+        }
+    }
+}
+
+/** 島の上の建物に被らないランダム座標を返す */
+function randomIslandPos(world: World): { x: number; z: number } {
+    for (let attempt = 0; attempt < 50; attempt++) {
+        // TILESからランダムなタイルを選び、その中のランダム座標
+        const ti = Math.floor(Math.random() * TILES.length);
+        const [gx, gz] = TILES[ti];
+        const cx = gx * TILE, cz = -gz * TILE;
+        const x = cx - TILE / 2 + Math.random() * TILE;
+        const z = cz - TILE / 2 + Math.random() * TILE;
+        // 建物との衝突チェック
+        let blocked = false;
+        for (const h of world.houses) {
+            const b = h.collision;
+            if (x >= b.min.x - 1 && x <= b.max.x + 1 && z >= b.min.z - 1 && z <= b.max.z + 1) {
+                blocked = true; break;
+            }
+        }
+        if (!blocked) return { x, z };
+    }
+    // フォールバック
+    return { x: 7 + Math.random() * 10, z: -3 - Math.random() * 10 };
+}
+
