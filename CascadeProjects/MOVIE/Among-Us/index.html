@@ -1,0 +1,1758 @@
+<!DOCTYPE html>
+<html lang="ja">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Cosmic Protocol - 宇宙研究ステーション</title>
+    <meta name="description" content="Cosmic Protocol - AI搭載の正体隠匿ブラウザゲーム">
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700;900&family=Noto+Sans+JP:wght@300;400;700&display=swap');
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box
+        }
+
+        :root {
+            --bg: #0a0e1a;
+            --panel: #0d1529cc;
+            --accent: #00e5ff;
+            --accent2: #7c4dff;
+            --danger: #ff1744;
+            --success: #00e676;
+            --warn: #ffab00;
+            --text: #e0e6f0;
+            --text-dim: #6a7899;
+            --glow: 0 0 15px #00e5ff44;
+            --glass: rgba(13, 21, 41, 0.85)
+        }
+
+        body {
+            font-family: 'Noto Sans JP', 'Orbitron', sans-serif;
+            background: var(--bg);
+            color: var(--text);
+            overflow: hidden;
+            height: 100vh;
+            width: 100vw
+        }
+
+        #title-screen {
+            position: fixed;
+            inset: 0;
+            z-index: 1000;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            background: radial-gradient(ellipse at center, #0d1a3a 0%, #050816 70%)
+        }
+
+        #title-screen h1 {
+            font-family: 'Orbitron', sans-serif;
+            font-size: 3.5rem;
+            font-weight: 900;
+            background: linear-gradient(135deg, var(--accent), var(--accent2));
+            -webkit-background-clip: text;
+            background-clip: text;
+            -webkit-text-fill-color: transparent;
+            color: transparent;
+            text-shadow: 0 0 40px #00e5ff33;
+            margin-bottom: .5rem;
+            animation: titlePulse 3s ease-in-out infinite
+        }
+
+        #title-screen .subtitle {
+            color: var(--text-dim);
+            font-size: 1rem;
+            margin-bottom: 2rem;
+            letter-spacing: .3em
+        }
+
+        @keyframes titlePulse {
+
+            0%,
+            100% {
+                filter: brightness(1)
+            }
+
+            50% {
+                filter: brightness(1.3)
+            }
+        }
+
+        .btn {
+            font-family: 'Orbitron', sans-serif;
+            padding: 12px 36px;
+            border: 1px solid var(--accent);
+            background: transparent;
+            color: var(--accent);
+            font-size: 1rem;
+            cursor: pointer;
+            letter-spacing: .15em;
+            transition: all .3s;
+            position: relative;
+            overflow: hidden
+        }
+
+        .btn:hover {
+            background: var(--accent);
+            color: var(--bg);
+            box-shadow: var(--glow)
+        }
+
+        .btn-danger {
+            border-color: var(--danger);
+            color: var(--danger)
+        }
+
+        .btn-danger:hover {
+            background: var(--danger);
+            color: #fff
+        }
+
+        #game-container {
+            display: none;
+            height: 100vh;
+            width: 100vw;
+            grid-template-columns: 1fr 360px;
+            grid-template-rows: 1fr 60px;
+            gap: 0;
+            overflow: hidden;
+            position: relative
+        }
+
+        #game-container.active {
+            display: grid
+        }
+
+        #map-area {
+            position: relative;
+            background: #080c18;
+            border-right: 1px solid #1a2444;
+            overflow: hidden
+        }
+
+        #game-canvas {
+            width: 100%;
+            height: 100%;
+            display: block
+        }
+
+        #chat-panel {
+            background: var(--glass);
+            backdrop-filter: blur(10px);
+            display: flex;
+            flex-direction: column;
+            border-left: 1px solid #1a2444;
+            min-height: 0;
+            overflow: hidden
+        }
+
+        #chat-header {
+            padding: 10px 16px;
+            border-bottom: 1px solid #1a2444;
+            font-family: 'Orbitron', sans-serif;
+            font-size: .8rem;
+            color: var(--accent);
+            letter-spacing: .15em;
+            display: flex;
+            justify-content: space-between;
+            align-items: center
+        }
+
+        #chat-log {
+            flex: 1;
+            overflow-y: auto;
+            padding: 8px 12px;
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+            min-height: 0
+        }
+
+        #chat-log::-webkit-scrollbar {
+            width: 4px
+        }
+
+        #chat-log::-webkit-scrollbar-thumb {
+            background: var(--accent2);
+            border-radius: 2px
+        }
+
+        .chat-msg {
+            padding: 8px 10px;
+            border-radius: 8px;
+            font-size: .82rem;
+            line-height: 1.5;
+            background: #111833;
+            border-left: 3px solid var(--text-dim);
+            animation: msgIn .3s ease
+        }
+
+        .chat-msg.system {
+            border-left-color: var(--warn);
+            color: var(--warn);
+            font-style: italic;
+            background: #1a1800
+        }
+
+        .chat-msg.player {
+            border-left-color: var(--success);
+            background: #0a1a10
+        }
+
+        .chat-msg .name {
+            font-weight: 700;
+            font-size: .75rem;
+            margin-bottom: 2px
+        }
+
+        @keyframes msgIn {
+            from {
+                opacity: 0;
+                transform: translateY(8px)
+            }
+
+            to {
+                opacity: 1;
+                transform: translateY(0)
+            }
+        }
+
+        #bottom-bar {
+            grid-column: 1/-1;
+            background: var(--glass);
+            backdrop-filter: blur(10px);
+            border-top: 1px solid #1a2444;
+            display: flex;
+            align-items: center;
+            padding: 0 16px;
+            gap: 10px
+        }
+
+        #player-info {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            font-size: .8rem;
+            margin-right: auto
+        }
+
+        #player-info .role-badge {
+            padding: 2px 10px;
+            border-radius: 10px;
+            font-family: 'Orbitron', sans-serif;
+            font-size: .65rem;
+            letter-spacing: .1em
+        }
+
+        .role-crew .role-badge {
+            background: #00e67622;
+            color: var(--success);
+            border: 1px solid var(--success)
+        }
+
+        .role-traitor .role-badge {
+            background: #ff174422;
+            color: var(--danger);
+            border: 1px solid var(--danger)
+        }
+
+        #task-progress {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            font-size: .75rem;
+            color: var(--text-dim)
+        }
+
+        #task-bar {
+            width: 120px;
+            height: 6px;
+            background: #1a2444;
+            border-radius: 3px;
+            overflow: hidden
+        }
+
+        #task-fill {
+            height: 100%;
+            background: linear-gradient(90deg, var(--accent), var(--success));
+            border-radius: 3px;
+            transition: width .5s;
+            width: 0%
+        }
+
+        #emergency-btn {
+            animation: emergPulse 2s infinite
+        }
+
+        @keyframes emergPulse {
+
+            0%,
+            100% {
+                box-shadow: 0 0 5px #ff174444
+            }
+
+            50% {
+                box-shadow: 0 0 20px #ff174488
+            }
+        }
+
+        #action-btn {
+            display: none
+        }
+
+        #chat-input-area {
+            display: none;
+            padding: 8px 12px;
+            border-top: 1px solid #1a2444;
+            gap: 6px
+        }
+
+        #chat-input-area.active {
+            display: flex
+        }
+
+        #chat-input-area select {
+            flex: 1;
+            background: #111833;
+            border: 1px solid #1a2444;
+            color: var(--text);
+            padding: 6px;
+            border-radius: 4px;
+            font-size: .8rem
+        }
+
+        #chat-input-area button {
+            padding: 6px 16px
+        }
+
+        #vote-panel {
+            display: none;
+            position: fixed;
+            inset: 0;
+            background: rgba(5, 8, 22, 0.95);
+            z-index: 200;
+            flex-direction: column;
+            align-items: center;
+            justify-content: flex-start;
+            gap: 12px;
+            overflow-y: auto;
+            padding: 40px 20px
+        }
+
+        #vote-panel.active {
+            display: flex
+        }
+
+        #vote-panel h2 {
+            font-family: 'Orbitron', sans-serif;
+            color: var(--accent);
+            font-size: 1.2rem;
+            margin-bottom: 10px
+        }
+
+        .vote-card {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            padding: 10px 20px;
+            background: #111833;
+            border: 1px solid #1a2444;
+            border-radius: 8px;
+            cursor: pointer;
+            min-width: 260px;
+            transition: all .2s
+        }
+
+        .vote-card:hover {
+            border-color: var(--accent);
+            box-shadow: var(--glow)
+        }
+
+        .vote-card.dead {
+            opacity: .3;
+            pointer-events: none;
+            text-decoration: line-through
+        }
+
+        .vote-card .avatar {
+            width: 36px;
+            height: 36px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.2rem
+        }
+
+        .vote-card .vname {
+            font-size: .9rem
+        }
+
+        .vote-card .votes {
+            margin-left: auto;
+            font-size: .75rem;
+            color: var(--warn)
+        }
+
+        #skip-vote {
+            border-color: var(--text-dim);
+            color: var(--text-dim)
+        }
+
+        #overlay {
+            display: none;
+            position: fixed;
+            inset: 0;
+            z-index: 200;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            background: rgba(5, 8, 22, 0.97)
+        }
+
+        #overlay.active {
+            display: flex
+        }
+
+        #overlay h2 {
+            font-family: 'Orbitron', sans-serif;
+            font-size: 2rem;
+            margin-bottom: 1rem
+        }
+
+        #overlay p {
+            font-size: 1rem;
+            color: var(--text-dim);
+            margin-bottom: 1.5rem
+        }
+
+        #meeting-splash {
+            display: none;
+            position: fixed;
+            inset: 0;
+            z-index: 150;
+            align-items: center;
+            justify-content: center;
+            background: #050816;
+            animation: flashIn .5s
+        }
+
+        #meeting-splash.active {
+            display: flex
+        }
+
+        #meeting-splash h1 {
+            font-family: 'Orbitron', sans-serif;
+            font-size: 2.5rem;
+            color: var(--danger);
+            text-transform: uppercase;
+            letter-spacing: .3em;
+            animation: meetPulse 1s ease-in-out infinite
+        }
+
+        @keyframes meetPulse {
+
+            0%,
+            100% {
+                transform: scale(1)
+            }
+
+            50% {
+                transform: scale(1.1)
+            }
+        }
+
+        @keyframes flashIn {
+            from {
+                opacity: 0
+            }
+
+            to {
+                opacity: 1
+            }
+        }
+
+        #task-modal {
+            display: none;
+            position: fixed;
+            inset: 0;
+            z-index: 120;
+            align-items: center;
+            justify-content: center;
+            background: rgba(5, 8, 22, 0.9)
+        }
+
+        #task-modal.active {
+            display: flex
+        }
+
+        #task-modal .task-box {
+            background: var(--glass);
+            border: 1px solid var(--accent);
+            border-radius: 12px;
+            padding: 30px;
+            text-align: center;
+            min-width: 300px
+        }
+
+        #task-modal .task-box h3 {
+            font-family: 'Orbitron', sans-serif;
+            color: var(--accent);
+            margin-bottom: 16px
+        }
+
+        #task-progress-bar {
+            width: 100%;
+            height: 8px;
+            background: #1a2444;
+            border-radius: 4px;
+            margin: 12px 0;
+            overflow: hidden
+        }
+
+        #task-progress-inner {
+            height: 100%;
+            width: 0%;
+            background: linear-gradient(90deg, var(--accent), var(--accent2));
+            transition: width .1s
+        }
+
+        .stars {
+            position: fixed;
+            inset: 0;
+            pointer-events: none;
+            z-index: 0
+        }
+
+        .star {
+            position: absolute;
+            width: 2px;
+            height: 2px;
+            background: #fff;
+            border-radius: 50%;
+            animation: twinkle var(--d) infinite
+        }
+
+        @keyframes twinkle {
+
+            0%,
+            100% {
+                opacity: .2
+            }
+
+            50% {
+                opacity: 1
+            }
+        }
+
+        #minimap {
+            position: absolute;
+            bottom: 10px;
+            left: 10px;
+            width: 140px;
+            height: 100px;
+            background: #0a0e1acc;
+            border: 1px solid #1a2444;
+            border-radius: 6px;
+            z-index: 10
+        }
+
+        #round-info {
+            position: absolute;
+            top: 10px;
+            left: 10px;
+            font-family: 'Orbitron', sans-serif;
+            font-size: .7rem;
+            color: var(--text-dim);
+            z-index: 10;
+            background: var(--glass);
+            padding: 4px 10px;
+            border-radius: 4px
+        }
+
+        #kill-cooldown {
+            position: absolute;
+            top: 10px;
+            right: 10px;
+            font-family: 'Orbitron', sans-serif;
+            font-size: .7rem;
+            color: var(--danger);
+            z-index: 10;
+            background: var(--glass);
+            padding: 4px 10px;
+            border-radius: 4px;
+            display: none
+        }
+
+        .mode-select {
+            display: flex;
+            gap: 16px;
+            margin-top: 24px;
+            flex-wrap: wrap;
+            justify-content: center
+        }
+
+        .mode-btn {
+            font-family: 'Orbitron', sans-serif;
+            padding: 16px 32px;
+            border: 2px solid;
+            background: transparent;
+            font-size: .85rem;
+            cursor: pointer;
+            letter-spacing: .1em;
+            transition: all .3s;
+            border-radius: 8px;
+            min-width: 200px;
+            text-align: center
+        }
+
+        .mode-btn .mode-title {
+            display: block;
+            font-size: .9rem;
+            font-weight: 700;
+            margin-bottom: 4px
+        }
+
+        .mode-btn .mode-desc {
+            display: block;
+            font-family: 'Noto Sans JP', sans-serif;
+            font-size: .65rem;
+            opacity: .7;
+            letter-spacing: 0
+        }
+
+        .mode-btn-normal {
+            border-color: var(--accent);
+            color: var(--accent)
+        }
+
+        .mode-btn-normal:hover {
+            background: var(--accent);
+            color: var(--bg);
+            box-shadow: 0 0 20px #00e5ff66
+        }
+
+        .mode-btn-traitor {
+            border-color: var(--danger);
+            color: var(--danger);
+            animation: traitorGlow 2s ease-in-out infinite
+        }
+
+        .mode-btn-traitor:hover {
+            background: var(--danger);
+            color: #fff;
+            box-shadow: 0 0 25px #ff174488
+        }
+
+        @keyframes traitorGlow {
+
+            0%,
+            100% {
+                box-shadow: 0 0 5px #ff174422
+            }
+
+            50% {
+                box-shadow: 0 0 15px #ff174466
+            }
+        }
+
+        .mode-badge {
+            display: none;
+            position: absolute;
+            top: 10px;
+            left: 50%;
+            transform: translateX(-50%);
+            font-family: 'Orbitron', sans-serif;
+            font-size: .7rem;
+            color: var(--danger);
+            background: #ff174422;
+            border: 1px solid var(--danger);
+            padding: 4px 14px;
+            border-radius: 4px;
+            z-index: 10;
+            letter-spacing: .1em;
+            animation: traitorGlow 2s ease-in-out infinite
+        }
+
+        .mode-badge.active {
+            display: block
+        }
+
+        #sabotage-btn {
+            display: none;
+            border-color: #ff9100;
+            color: #ff9100;
+            animation: saboGlow 2s ease-in-out infinite
+        }
+
+        #sabotage-btn:hover {
+            background: #ff9100;
+            color: var(--bg)
+        }
+
+        @keyframes saboGlow {
+
+            0%,
+            100% {
+                box-shadow: 0 0 5px #ff910022
+            }
+
+            50% {
+                box-shadow: 0 0 12px #ff910055
+            }
+        }
+
+        #sabotage-menu {
+            display: none;
+            position: fixed;
+            inset: 0;
+            z-index: 180;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            background: rgba(5, 8, 22, 0.95);
+            gap: 16px
+        }
+
+        #sabotage-menu.active {
+            display: flex
+        }
+
+        #sabotage-menu h2 {
+            font-family: 'Orbitron', sans-serif;
+            color: #ff9100;
+            font-size: 1.3rem;
+            margin-bottom: 8px;
+            letter-spacing: .15em
+        }
+
+        .sabo-card {
+            display: flex;
+            align-items: center;
+            gap: 14px;
+            padding: 14px 24px;
+            background: #111833;
+            border: 1px solid #1a2444;
+            border-radius: 10px;
+            cursor: pointer;
+            min-width: 300px;
+            transition: all .3s
+        }
+
+        .sabo-card:hover {
+            border-color: #ff9100;
+            box-shadow: 0 0 15px #ff910044;
+            transform: translateY(-2px)
+        }
+
+        .sabo-card.disabled {
+            opacity: .3;
+            pointer-events: none
+        }
+
+        .sabo-card .sabo-icon {
+            font-size: 1.5rem;
+            width: 40px;
+            text-align: center
+        }
+
+        .sabo-card .sabo-info {
+            flex: 1
+        }
+
+        .sabo-card .sabo-name {
+            font-family: 'Orbitron', sans-serif;
+            font-size: .85rem;
+            color: #ff9100;
+            margin-bottom: 2px
+        }
+
+        .sabo-card .sabo-desc {
+            font-size: .7rem;
+            color: var(--text-dim)
+        }
+
+        .sabo-close {
+            margin-top: 12px;
+            font-family: 'Orbitron', sans-serif;
+            padding: 8px 28px;
+            border: 1px solid var(--text-dim);
+            background: transparent;
+            color: var(--text-dim);
+            font-size: .75rem;
+            cursor: pointer;
+            border-radius: 6px;
+            transition: all .3s
+        }
+
+        .sabo-close:hover {
+            border-color: var(--text);
+            color: var(--text)
+        }
+
+        #sabo-cooldown {
+            position: absolute;
+            top: 36px;
+            right: 10px;
+            font-family: 'Orbitron', sans-serif;
+            font-size: .65rem;
+            color: #ff9100;
+            z-index: 10;
+            background: var(--glass);
+            padding: 3px 8px;
+            border-radius: 4px;
+            display: none
+        }
+    </style>
+</head>
+
+<body>
+    <div class="stars" id="stars-bg"></div>
+    <div id="title-screen">
+        <h1>COSMIC PROTOCOL</h1>
+        <p class="subtitle">宇宙研究ステーション</p>
+        <div class="mode-select">
+            <button class="mode-btn mode-btn-normal" onclick="startGame(false)">
+                <span class="mode-title">🚀 NORMAL MODE</span>
+                <span class="mode-desc">通常プレイ（役割はランダム）</span>
+            </button>
+            <button class="mode-btn mode-btn-traitor" onclick="startGame(true)">
+                <span class="mode-title">🗡 TRAITOR MODE</span>
+                <span class="mode-desc">あなたは必ず裏切り者になる</span>
+            </button>
+        </div>
+        <p style="margin-top:20px;font-size:.7rem;color:var(--text-dim)">操作: WASD / 矢印キー で移動</p>
+    </div>
+    <div id="game-container">
+        <div id="map-area">
+            <canvas id="game-canvas"></canvas>
+            <div id="round-info">ROUND 1</div>
+            <div id="kill-cooldown"></div>
+            <div id="sabo-cooldown"></div>
+            <div class="mode-badge" id="mode-badge">🗡 TRAITOR MODE</div>
+            <canvas id="minimap"></canvas>
+        </div>
+        <div id="chat-panel">
+            <div id="chat-header"><span>📡 COMMS LOG</span><span id="phase-label">EXPLORATION</span></div>
+            <div id="chat-log"></div>
+            <div id="chat-input-area">
+                <select id="chat-select"></select>
+                <button class="btn" onclick="sendPlayerChat()" style="padding:4px 12px;font-size:.7rem">送信</button>
+            </div>
+        </div>
+        <div id="bottom-bar">
+            <div id="player-info"><span id="player-name">YOU</span><span class="role-badge" id="role-badge">CREW</span>
+            </div>
+            <div id="task-progress"><span>TASKS</span>
+                <div id="task-bar">
+                    <div id="task-fill"></div>
+                </div><span id="task-text">0/0</span>
+            </div>
+            <button class="btn" id="action-btn" onclick="doAction()">ACTION</button>
+            <button class="btn" id="sabotage-btn" onclick="openSabotageMenu()">⚡ SABOTAGE</button>
+            <button class="btn btn-danger" id="emergency-btn" onclick="callEmergency()">🚨 EMERGENCY</button>
+            <button class="btn" id="vote-start-btn" style="display:none" onclick="startVoting()">投票開始</button>
+        </div>
+    </div>
+    <div id="vote-panel">
+        <h2>VOTE</h2>
+        <div id="vote-cards"></div>
+    </div>
+    <div id="overlay">
+        <h2 id="overlay-title"></h2>
+        <p id="overlay-text"></p><button class="btn" onclick="closeOverlay()">CONTINUE</button>
+    </div>
+    <div id="meeting-splash">
+        <h1>🚨 EMERGENCY MEETING</h1>
+    </div>
+    <div id="task-modal">
+        <div class="task-box">
+            <h3 id="task-title">TASK</h3>
+            <p id="task-desc"></p>
+            <div id="task-progress-bar">
+                <div id="task-progress-inner"></div>
+            </div><button class="btn" id="task-action-btn" onclick="doTaskAction()">START</button>
+        </div>
+    </div>
+    <div id="sabotage-menu">
+        <h2>⚡ SABOTAGE</h2>
+        <div class="sabo-card" id="sabo-blackout" onclick="executeSabotage('blackout')">
+            <div class="sabo-icon">🔌</div>
+            <div class="sabo-info">
+                <div class="sabo-name">停電</div>
+                <div class="sabo-desc">全員の視界を極端に狭くする（12秒間）</div>
+            </div>
+        </div>
+        <div class="sabo-card" id="sabo-comms" onclick="executeSabotage('comms')">
+            <div class="sabo-icon">📡</div>
+            <div class="sabo-info">
+                <div class="sabo-name">通信障害</div>
+                <div class="sabo-desc">タスク進捗表示を隠す（15秒間）</div>
+            </div>
+        </div>
+        <div class="sabo-card" id="sabo-reactor" onclick="executeSabotage('reactor')">
+            <div class="sabo-icon">☢️</div>
+            <div class="sabo-info">
+                <div class="sabo-name">リアクター異常</div>
+                <div class="sabo-desc">完了済みタスクを1つリセットする</div>
+            </div>
+        </div>
+        <button class="sabo-close" onclick="closeSabotageMenu()">CANCEL</button>
+    </div>
+    <script>
+        'use strict';
+        // ===== CONSTANTS =====
+        const W = 1200, H = 750, TILE = 40, TASK_COUNT = 6, KILL_COOLDOWN = 30000, MEETING_DUR = 45000, COLORS = ['#00e5ff', '#7c4dff', '#ff9100', '#e040fb', '#76ff03', '#ff1744'];
+        const ROOMS = [
+            { name: 'ブリッジ', x: 60, y: 40, w: 200, h: 150, col: '#0d2a4a' },
+            { name: '研究室', x: 360, y: 40, w: 200, h: 150, col: '#0d1a3a' },
+            { name: 'エンジン', x: 660, y: 40, w: 200, h: 150, col: '#1a0d0d' },
+            { name: 'メディカル', x: 60, y: 370, w: 200, h: 150, col: '#0d2a2a' },
+            { name: '通信室', x: 360, y: 370, w: 200, h: 150, col: '#1a1a0d' },
+            { name: '格納庫', x: 660, y: 370, w: 200, h: 150, col: '#0d0d2a' }
+        ];
+        const HALLS = [
+            { x: 260, y: 80, w: 100, h: 80 },
+            { x: 560, y: 80, w: 100, h: 80 },
+            { x: 260, y: 400, w: 100, h: 80 },
+            { x: 560, y: 400, w: 100, h: 80 },
+            { x: 120, y: 190, w: 80, h: 180 },
+            { x: 420, y: 190, w: 80, h: 180 },
+            { x: 720, y: 190, w: 80, h: 180 },
+            { x: 180, y: 230, w: 560, h: 100 }
+        ];
+        const TASK_LOCS = [
+            { x: 130, y: 100, room: 0, name: 'ナビ調整' }, { x: 430, y: 100, room: 1, name: 'データ解析' },
+            { x: 730, y: 100, room: 2, name: 'エンジン修理' }, { x: 130, y: 430, room: 3, name: 'スキャン実行' },
+            { x: 430, y: 430, room: 4, name: '通信修復' }, { x: 730, y: 430, room: 5, name: '貨物整理' },
+            { x: 200, y: 130, room: 0, name: '配線修理' }, { x: 500, y: 130, room: 1, name: 'サンプル分析' },
+            { x: 800, y: 430, room: 5, name: '燃料補給' }
+        ];
+        // ===== AI PERSONALITIES =====
+        const PERSONALITIES = [
+            {
+                name: 'レイ', emoji: '🔷', color: '#00bcd4', type: '冷静分析型',
+                suspiciousness: 0.3, lieSkill: 0.4,
+                phrases: {
+                    accuse: 'データから見ると、{t}の行動には説明がつかない。',
+                    defend: '私の行動ログは明確だ。{r}にいた。',
+                    agree: '同意する。論理的に見ても妥当だ。',
+                    nervous: '…少し気になる点がある。',
+                    idle: '状況を整理しよう。',
+                    report: '{r}で{v}を見かけた。',
+                    suspect: '確率的に{t}が最も怪しい。'
+                }
+            },
+            {
+                name: 'ヴォルク', emoji: '🔴', color: '#f44336', type: '短気疑心型',
+                suspiciousness: 0.8, lieSkill: 0.3,
+                phrases: {
+                    accuse: 'おい{t}！お前怪しいだろ！説明しろ！',
+                    defend: 'うるせぇ！俺は{r}でタスクやってたんだよ！',
+                    agree: 'だよな！俺もそう思ってたんだ！',
+                    nervous: 'くそっ…誰だよ裏切り者は…！',
+                    idle: 'チッ…早く見つけ出さねぇと…',
+                    report: '{r}で{v}がウロウロしてやがった。',
+                    suspect: '{t}だ！間違いねぇ！'
+                }
+            },
+            {
+                name: 'ミント', emoji: '🟢', color: '#4caf50', type: 'おしゃべり天然',
+                suspiciousness: 0.4, lieSkill: 0.5,
+                phrases: {
+                    accuse: 'えー？{t}ちゃんがー？なんかね〜違和感あったかも〜',
+                    defend: 'あたしー？{r}でお仕事してたよ〜♪',
+                    agree: 'うんうん！そうだよね〜あたしもそう思う〜！',
+                    nervous: 'え...こわ...なんかこわいよぉ...',
+                    idle: 'ねぇねぇ、みんなどこにいた〜？',
+                    report: '{r}で{v}ちゃん見たよ〜なんかね〜急いでた！',
+                    suspect: 'もしかして〜{t}ちゃんじゃない？えへへ〜'
+                }
+            },
+            {
+                name: 'フェルン', emoji: '🟤', color: '#795548', type: '論理派',
+                suspiciousness: 0.6, lieSkill: 0.6,
+                phrases: {
+                    accuse: '{t}、君の証言には矛盾がある。説明してもらおうか。',
+                    defend: '私は{r}にいた。タスクの完了記録が証明になる。',
+                    agree: 'その分析は正しい。事実と一致している。',
+                    nervous: '不確定要素が多い…判断を急ぐべきではない。',
+                    idle: '全員のアリバイを時系列で整理しよう。',
+                    report: '{r}にて{v}を確認した。時刻は直前だ。',
+                    suspect: '消去法で考えると{t}が最有力候補だ。'
+                }
+            },
+            {
+                name: 'コレット', emoji: '🟡', color: '#ffc107', type: 'ビビり',
+                suspiciousness: 0.5, lieSkill: 0.2,
+                phrases: {
+                    accuse: 'あ、あの…{t}さんが怪しいと思うんですけど…ごめんなさい…',
+                    defend: 'わ、私は{r}にいましたぁ！本当です！信じてください！',
+                    agree: 'そ、そうですよね…私もそう思います…たぶん…',
+                    nervous: 'こ、怖い…誰を信じればいいの…？',
+                    idle: 'だ、誰か一緒にいてくれませんか…？',
+                    report: '{r}で{v}さんを見ました…た、確かです…',
+                    suspect: 'ひ、ひょっとして{t}さん…？ごめんなさい…'
+                }
+            }
+        ];
+        // ===== GAME STATE =====
+        let G = {
+            phase: 'title', round: 1, players: [], tasks: [], completedTasks: 0, totalTasks: TASK_COUNT,
+            meetingTimer: 0, votingActive: false, votes: {}, chatLog: [], deadBodies: [],
+            keys: {}, events: [], sabotage: null, gameOver: false, emergencyCooldown: 0,
+            lastKillTime: 0, inputKeys: new Set(), forceTraitorMode: false,
+            lastSabotageTime: 0, sabotageCooldown: 45000
+        };
+        let canvas, ctx, miniCanvas, miniCtx, animId;
+        // ===== CHARACTER CLASS =====
+        class Character {
+            constructor(id, name, emoji, color, isPlayer = false, personality = null) {
+                this.id = id; this.name = name; this.emoji = emoji; this.color = color;
+                this.isPlayer = isPlayer; this.personality = personality;
+                this.x = ROOMS[0].x + 60 + id * 50; this.y = ROOMS[0].y + 80;
+                this.radius = 14; this.speed = isPlayer ? 3 : 1.8; this.alive = true; this.role = 'crew';
+                this.currentRoom = -1; this.targetX = this.x; this.targetY = this.y;
+                this.suspicionScores = {}; this.emotionLevel = 30; this.actionLog = [];
+                this.alibi = ''; this.relationships = {}; this.tasksCompleted = 0;
+                this.seenPlayers = []; this.moveTimer = 0; this.taskTimer = 0;
+                this.aiState = 'roaming'; this.aiTarget = null; this.votedFor = null;
+            }
+            getCurrentRoom() {
+                for (let i = 0; i < ROOMS.length; i++) {
+                    const r = ROOMS[i];
+                    if (this.x >= r.x && this.x <= r.x + r.w && this.y >= r.y && this.y <= r.y + r.h) return i;
+                } return -1;
+            }
+            updateRoom() { this.currentRoom = this.getCurrentRoom(); if (this.currentRoom >= 0) this.alibi = ROOMS[this.currentRoom].name; }
+            distTo(other) { return Math.hypot(this.x - other.x, this.y - other.y); }
+            canSee(other) { return this.distTo(other) < 200 && other.alive; }
+            recordSighting(other) {
+                if (this.canSee(other) && other.id !== this.id) {
+                    this.seenPlayers.push({ id: other.id, name: other.name, room: this.currentRoom, time: Date.now() });
+                    if (this.seenPlayers.length > 20) this.seenPlayers.shift();
+                }
+            }
+        }
+        // ===== INIT =====
+        function initGame() {
+            canvas = document.getElementById('game-canvas'); ctx = canvas.getContext('2d');
+            miniCanvas = document.getElementById('minimap'); miniCtx = miniCanvas.getContext('2d');
+            resizeCanvas(); window.addEventListener('resize', resizeCanvas);
+            createStars();
+            document.addEventListener('keydown', e => { G.inputKeys.add(e.key.toLowerCase()); if (e.key === 'e' || e.key === 'E') doAction(); });
+            document.addEventListener('keyup', e => G.inputKeys.delete(e.key.toLowerCase()));
+        }
+        function resizeCanvas() {
+            const area = document.getElementById('map-area');
+            canvas.width = area.clientWidth; canvas.height = area.clientHeight;
+            miniCanvas.width = 140; miniCanvas.height = 100;
+        }
+        function createStars() {
+            const c = document.getElementById('stars-bg');
+            for (let i = 0; i < 80; i++) {
+                const s = document.createElement('div'); s.className = 'star';
+                s.style.left = Math.random() * 100 + '%'; s.style.top = Math.random() * 100 + '%';
+                s.style.setProperty('--d', (2 + Math.random() * 4) + 's');
+                s.style.opacity = Math.random(); c.appendChild(s);
+            }
+        }
+        function startGame(forceTraitor = false) {
+            G.forceTraitorMode = forceTraitor;
+            document.getElementById('title-screen').style.display = 'none';
+            document.getElementById('game-container').classList.add('active');
+            const badge = document.getElementById('mode-badge');
+            if (forceTraitor) badge.classList.add('active');
+            else badge.classList.remove('active');
+            initGame(); setupRound(); requestAnimationFrame(gameLoop);
+        }
+        function setupRound() {
+            G.phase = 'explore'; G.completedTasks = 0; G.chatLog = []; G.deadBodies = [];
+            G.votingActive = false; G.votes = {}; G.gameOver = false; G.sabotage = null;
+            document.getElementById('chat-log').innerHTML = '';
+            document.getElementById('round-info').textContent = 'ROUND ' + G.round;
+            document.getElementById('phase-label').textContent = 'EXPLORATION';
+            // Create players
+            G.players = [];
+            const p = new Character(0, 'YOU', '👤', COLORS[0], true);
+            G.players.push(p);
+            for (let i = 0; i < 5; i++) {
+                const pr = PERSONALITIES[i];
+                const ch = new Character(i + 1, pr.name, pr.emoji, pr.color, false, pr);
+                G.players.push(ch);
+            }
+            // Assign roles - 1 traitor (or 2 if round>3)
+            const traitorCount = G.round > 3 ? 2 : 1;
+            let aiIndices = [1, 2, 3, 4, 5];
+            shuffle(aiIndices);
+            if (G.forceTraitorMode) {
+                // 人狼確定モード: プレイヤーは必ず裏切り者
+                G.players[0].role = 'traitor';
+                // 残りのtraitor枠はAIに割り当て（2人以上の場合）
+                for (let i = 0; i < traitorCount - 1; i++) G.players[aiIndices[i]].role = 'traitor';
+            } else {
+                // 通常モード
+                G.players[0].role = 'crew';
+                for (let i = 0; i < traitorCount; i++) G.players[aiIndices[i]].role = 'traitor';
+                // 10% chance player is traitor
+                if (Math.random() < 0.1) { G.players[0].role = 'traitor'; G.players[aiIndices[0]].role = 'crew'; }
+            }
+            updateRoleBadge();
+            // Position players in random rooms
+            G.players.forEach((p, i) => {
+                const r = ROOMS[i % ROOMS.length];
+                p.x = r.x + 40 + Math.random() * (r.w - 80);
+                p.y = r.y + 40 + Math.random() * (r.h - 80);
+                p.updateRoom();
+            });
+            // Setup tasks - traitor mode: give fake tasks to blend in
+            if (G.forceTraitorMode) {
+                G.totalTasks = TASK_COUNT;
+            }
+            G.tasks = [];
+            const taskPool = [...TASK_LOCS]; shuffle(taskPool);
+            for (let i = 0; i < G.totalTasks; i++) {
+                G.tasks.push({ ...taskPool[i % taskPool.length], done: false, progress: 0 });
+            }
+            updateTaskBar();
+            // Init AI suspicion
+            G.players.forEach(p => {
+                G.players.forEach(q => {
+                    if (p.id !== q.id) { p.suspicionScores[q.id] = Math.random() * 20; p.relationships[q.id] = (p.relationships[q.id] || 50); }
+                });
+            });
+            addSystemMsg('━━ ラウンド' + G.round + ' 開始 ━━');
+            if (G.forceTraitorMode) {
+                addSystemMsg('🗡 あなたは【裏切り者】だ。クルーを排除せよ。');
+            } else {
+                addSystemMsg('タスクを完了するか、裏切り者を見つけ出せ。');
+            }
+            G.lastKillTime = Date.now(); G.emergencyCooldown = Date.now();
+        }
+        function updateRoleBadge() {
+            const b = document.getElementById('role-badge');
+            const pi = document.getElementById('player-info');
+            if (G.players[0].role === 'traitor') {
+                b.textContent = 'TRAITOR'; pi.className = 'role-traitor';
+            } else { b.textContent = 'CREW'; pi.className = 'role-crew'; }
+        }
+        function shuffle(a) { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1));[a[i], a[j]] = [a[j], a[i]]; } }
+        // ===== COLLISION =====
+        // Station is one open field - characters move freely
+        const STATION = { x: 50, y: 30, w: 820, h: 500 };
+        function isWalkable(x, y) {
+            return x >= STATION.x + 8 && x <= STATION.x + STATION.w - 8 && y >= STATION.y + 8 && y <= STATION.y + STATION.h - 8;
+        }
+        // ===== MOVEMENT =====
+        function movePlayer() {
+            if (!G.players[0].alive || G.phase !== 'explore') return;
+            const p = G.players[0]; let dx = 0, dy = 0;
+            if (G.inputKeys.has('w') || G.inputKeys.has('arrowup')) dy = -1;
+            if (G.inputKeys.has('s') || G.inputKeys.has('arrowdown')) dy = 1;
+            if (G.inputKeys.has('a') || G.inputKeys.has('arrowleft')) dx = -1;
+            if (G.inputKeys.has('d') || G.inputKeys.has('arrowright')) dx = 1;
+            if (dx || dy) {
+                const len = Math.hypot(dx, dy); dx /= len; dy /= len;
+                const nx = p.x + dx * p.speed, ny = p.y + dy * p.speed;
+                if (isWalkable(nx, ny)) { p.x = nx; p.y = ny; }
+                else if (isWalkable(nx, p.y)) { p.x = nx; }
+                else if (isWalkable(p.x, ny)) { p.y = ny; }
+            }
+            p.updateRoom();
+            // Check for dead bodies (traitors ignore bodies they just created for 3 seconds)
+            G.deadBodies.forEach(b => {
+                if (!b.reported && Math.hypot(p.x - b.x, p.y - b.y) < 30) {
+                    // Skip if this player killed them and it was less than 3s ago
+                    if (b.killerId === p.id && Date.now() - b.createdAt < 3000) return;
+                    b.reported = true;
+                    addSystemMsg('⚠ ' + b.name + 'の遺体を発見！');
+                    startMeeting('body', b.name);
+                }
+            });
+        }
+        function moveAI(ch) {
+            if (!ch.alive || G.phase !== 'explore') return;
+            ch.moveTimer--;
+            if (ch.moveTimer <= 0) {
+                // Pick new target
+                if (ch.role === 'traitor' && ch.aiState === 'hunting') {
+                    const targets = G.players.filter(p => p.alive && p.id !== ch.id && p.role === 'crew');
+                    if (targets.length) { const t = targets[Math.floor(Math.random() * targets.length)]; ch.targetX = t.x; ch.targetY = t.y; ch.aiTarget = t.id; }
+                } else {
+                    const r = ROOMS[Math.floor(Math.random() * ROOMS.length)];
+                    ch.targetX = r.x + 20 + Math.random() * (r.w - 40);
+                    ch.targetY = r.y + 20 + Math.random() * (r.h - 40);
+                }
+                ch.moveTimer = 60 + Math.floor(Math.random() * 120);
+            }
+            const dx = ch.targetX - ch.x, dy = ch.targetY - ch.y, dist = Math.hypot(dx, dy);
+            if (dist > 3) {
+                const nx = ch.x + (dx / dist) * ch.speed, ny = ch.y + (dy / dist) * ch.speed;
+                if (isWalkable(nx, ny)) { ch.x = nx; ch.y = ny; }
+                else { ch.moveTimer = 0; }// repath
+            }
+            ch.updateRoom();
+            // Record sightings
+            G.players.forEach(q => { if (q.id !== ch.id) ch.recordSighting(q); });
+            // Traitor AI: try to kill
+            if (ch.role === 'traitor' && Date.now() - G.lastKillTime > KILL_COOLDOWN) {
+                const victims = G.players.filter(p => p.alive && p.id !== ch.id && p.role === 'crew' && ch.distTo(p) < 30);
+                const witnesses = G.players.filter(p => p.alive && p.id !== ch.id && p.id !== (victims[0] && victims[0].id) && ch.distTo(p) < 150);
+                if (victims.length && witnesses.length <= 1 && Math.random() < 0.3) {
+                    killPlayer(victims[0], ch);
+                }
+            }
+            // AI: traitor state toggle
+            if (ch.role === 'traitor') {
+                if (Math.random() < 0.02) ch.aiState = ch.aiState === 'hunting' ? 'roaming' : 'hunting';
+            }
+            // AI: do tasks (crew only)
+            if (ch.role === 'crew') {
+                G.tasks.forEach(t => {
+                    if (!t.done && Math.hypot(ch.x - t.x, ch.y - t.y) < 25 && Math.random() < 0.01) {
+                        t.done = true; t.progress = 100; G.completedTasks++;
+                        ch.tasksCompleted++; ch.actionLog.push('タスク完了:' + t.name);
+                        updateTaskBar(); checkWin();
+                    }
+                });
+            }
+        }
+        function killPlayer(victim, killer) {
+            victim.alive = false; G.lastKillTime = Date.now();
+            G.deadBodies.push({ x: victim.x, y: victim.y, name: victim.name, id: victim.id, reported: false, killerId: killer.id, createdAt: Date.now() });
+            killer.actionLog.push('キル:' + victim.name);
+            // Witnesses update suspicion
+            G.players.forEach(p => {
+                if (p.alive && p.id !== killer.id && p.canSee(killer)) {
+                    p.suspicionScores[killer.id] = (p.suspicionScores[killer.id] || 0) + 40;
+                    p.actionLog.push(killer.name + 'が' + victim.name + 'の近くにいた');
+                }
+            });
+            checkWin();
+        }
+        // ===== PLAYER ACTIONS =====
+        function doAction() {
+            if (G.phase !== 'explore' || !G.players[0].alive) return;
+            const p = G.players[0];
+            // Check tasks
+            for (const t of G.tasks) {
+                if (!t.done && Math.hypot(p.x - t.x, p.y - t.y) < 30) {
+                    openTaskModal(t); return;
+                }
+            }
+            // Player is traitor - kill
+            if (p.role === 'traitor' && Date.now() - G.lastKillTime > KILL_COOLDOWN) {
+                const v = G.players.filter(q => q.alive && q.id !== 0 && p.distTo(q) < 35);
+                if (v.length) { killPlayer(v[0], p); addSystemMsg('💀 ' + v[0].name + 'を排除した…'); return; }
+            }
+        }
+        // ===== SABOTAGE SYSTEM =====
+        const SABOTAGE_COOLDOWN = 45000;
+        function openSabotageMenu() {
+            if (G.phase !== 'explore' || !G.players[0].alive || G.players[0].role !== 'traitor') return;
+            const cd = SABOTAGE_COOLDOWN - (Date.now() - G.lastSabotageTime);
+            const menu = document.getElementById('sabotage-menu');
+            // Update card states
+            document.querySelectorAll('.sabo-card').forEach(c => {
+                if (cd > 0 || G.sabotage) c.classList.add('disabled');
+                else c.classList.remove('disabled');
+            });
+            // Reactor: only if completed tasks > 0
+            if (G.completedTasks <= 0) document.getElementById('sabo-reactor').classList.add('disabled');
+            menu.classList.add('active');
+        }
+        function closeSabotageMenu() {
+            document.getElementById('sabotage-menu').classList.remove('active');
+        }
+        function executeSabotage(type) {
+            const cd = SABOTAGE_COOLDOWN - (Date.now() - G.lastSabotageTime);
+            if (cd > 0 || G.sabotage) return;
+            closeSabotageMenu();
+            G.lastSabotageTime = Date.now();
+            switch (type) {
+                case 'blackout':
+                    G.sabotage = 'blackout';
+                    addSystemMsg('⚡ 停電を発生させた…');
+                    setTimeout(() => { G.sabotage = null; addSystemMsg('電力が復旧した。'); }, 12000);
+                    break;
+                case 'comms':
+                    G.sabotage = 'comms';
+                    addSystemMsg('📡 通信障害を起こした…');
+                    document.getElementById('task-progress').style.visibility = 'hidden';
+                    setTimeout(() => {
+                        G.sabotage = null;
+                        document.getElementById('task-progress').style.visibility = 'visible';
+                        addSystemMsg('通信が復旧した。');
+                    }, 15000);
+                    break;
+                case 'reactor':
+                    if (G.completedTasks <= 0) return;
+                    const doneTasks = G.tasks.filter(t => t.done);
+                    if (doneTasks.length > 0) {
+                        const target = doneTasks[Math.floor(Math.random() * doneTasks.length)];
+                        target.done = false; target.progress = 0;
+                        G.completedTasks--;
+                        updateTaskBar();
+                        addSystemMsg('☢️ リアクター異常！「' + target.name + '」が破損した…');
+                    }
+                    break;
+            }
+            // Increase suspicion slightly on all AI toward player for risky behavior
+            G.players.filter(p => p.alive && !p.isPlayer).forEach(ai => {
+                if (ai.distTo(G.players[0]) < 120) {
+                    ai.suspicionScores[0] = (ai.suspicionScores[0] || 0) + 5;
+                }
+            });
+        }
+        let currentTask = null;
+        function openTaskModal(t) {
+            currentTask = t;
+            document.getElementById('task-modal').classList.add('active');
+            document.getElementById('task-title').textContent = t.name;
+            document.getElementById('task-desc').textContent = 'タスクを実行してください';
+            document.getElementById('task-progress-inner').style.width = '0%';
+            document.getElementById('task-action-btn').textContent = '実行';
+            currentTask._interval = null;
+        }
+        function doTaskAction() {
+            if (!currentTask) return;
+            if (currentTask._interval) {
+                clearInterval(currentTask._interval);
+                document.getElementById('task-modal').classList.remove('active');
+                currentTask = null; return;
+            }
+            document.getElementById('task-action-btn').textContent = '完了待ち…';
+            let prog = 0;
+            currentTask._interval = setInterval(() => {
+                prog += 5;
+                document.getElementById('task-progress-inner').style.width = prog + '%';
+                if (prog >= 100) {
+                    clearInterval(currentTask._interval);
+                    currentTask.done = true; currentTask.progress = 100; G.completedTasks++;
+                    G.players[0].tasksCompleted++; G.players[0].actionLog.push('タスク完了:' + currentTask.name);
+                    updateTaskBar();
+                    document.getElementById('task-modal').classList.remove('active');
+                    currentTask = null; checkWin();
+                }
+            }, 100);
+        }
+        function updateTaskBar() {
+            const pct = (G.completedTasks / G.totalTasks) * 100;
+            document.getElementById('task-fill').style.width = pct + '%';
+            document.getElementById('task-text').textContent = G.completedTasks + '/' + G.totalTasks;
+        }
+        function updateActionBtn() {
+            const btn = document.getElementById('action-btn');
+            const kc = document.getElementById('kill-cooldown');
+            const saboBtn = document.getElementById('sabotage-btn');
+            const saboCd = document.getElementById('sabo-cooldown');
+            if (G.phase !== 'explore' || !G.players[0].alive) { btn.style.display = 'none'; kc.style.display = 'none'; saboBtn.style.display = 'none'; saboCd.style.display = 'none'; return; }
+            const p = G.players[0];
+            let show = false;
+            for (const t of G.tasks) { if (!t.done && Math.hypot(p.x - t.x, p.y - t.y) < 30) { btn.textContent = '📋 ' + t.name; btn.style.display = 'block'; show = true; break; } }
+            if (!show && p.role === 'traitor') {
+                const cd = KILL_COOLDOWN - (Date.now() - G.lastKillTime);
+                if (cd > 0) { kc.style.display = 'block'; kc.textContent = 'KILL CD: ' + Math.ceil(cd / 1000) + 's'; }
+                else {
+                    kc.style.display = 'none';
+                    const v = G.players.filter(q => q.alive && q.id !== 0 && p.distTo(q) < 35);
+                    if (v.length) { btn.textContent = '🗡 KILL'; btn.style.display = 'block'; show = true; }
+                }
+            }
+            if (!show) btn.style.display = 'none';
+            // Sabotage button & cooldown
+            if (p.role === 'traitor') {
+                saboBtn.style.display = 'block';
+                const saboCdTime = SABOTAGE_COOLDOWN - (Date.now() - G.lastSabotageTime);
+                if (saboCdTime > 0) {
+                    saboCd.style.display = 'block';
+                    saboCd.textContent = 'SABO CD: ' + Math.ceil(saboCdTime / 1000) + 's';
+                    saboBtn.style.opacity = '0.4';
+                } else {
+                    saboCd.style.display = 'none';
+                    saboBtn.style.opacity = '1';
+                }
+            } else {
+                saboBtn.style.display = 'none';
+                saboCd.style.display = 'none';
+            }
+        }
+        // ===== MEETING =====
+        function callEmergency() {
+            if (G.phase !== 'explore' || !G.players[0].alive) return;
+            if (Date.now() - G.emergencyCooldown < 15000) { addSystemMsg('緊急会議はまだ使えない'); return; }
+            G.emergencyCooldown = Date.now();
+            startMeeting('emergency', '');
+        }
+        function startMeeting(type, bodyName) {
+            G.phase = 'meeting';
+            document.getElementById('phase-label').textContent = 'MEETING';
+            document.getElementById('chat-input-area').classList.add('active');
+            document.getElementById('emergency-btn').style.display = 'none';
+            document.getElementById('action-btn').style.display = 'none';
+            const splash = document.getElementById('meeting-splash');
+            splash.classList.add('active');
+            setTimeout(() => splash.classList.remove('active'), 2000);
+            if (type === 'body') addSystemMsg('💀 ' + bodyName + 'の遺体が発見された！');
+            else addSystemMsg('🚨 緊急会議が招集された！');
+            addSystemMsg('━━ 議論フェーズ ━━ 生存者で話し合おう');
+            refreshChatOptions();
+            G.meetingTimer = Date.now();
+            G._aiChatQueue = [];
+            generateAIDiscussion(type, bodyName);
+            G._aiChatIndex = 0;
+            setTimeout(() => {
+                G._aiChatInterval = setInterval(() => {
+                    if (G._aiChatIndex < G._aiChatQueue.length) {
+                        const msg = G._aiChatQueue[G._aiChatIndex];
+                        addChatMsg(msg.name, msg.text, msg.color);
+                        G._aiChatIndex++;
+                    } else if (Date.now() - G.meetingTimer > 15000) {
+                        clearInterval(G._aiChatInterval);
+                        addSystemMsg('━━ 投票フェーズ ━━');
+                        document.getElementById('vote-start-btn').style.display = 'block';
+                        if (G.players[0].alive) startVoting();
+                        else aiVoteOnly();
+                    }
+                }, 1800);
+            }, 2500);
+        }
+        function generateAIDiscussion(type, bodyName) {
+            const alive = G.players.filter(p => p.alive && !p.isPlayer);
+            const victim = bodyName ? G.players.find(p => p.name === bodyName) : null;
+            alive.forEach(ai => {
+                ai.emotionLevel += Math.random() * 15;
+                ai.updateRoom();
+                ai.seenPlayers.forEach(s => {
+                    if (victim && s.id === victim.id) {
+                        ai.suspicionScores[s.id] = (ai.suspicionScores[s.id] || 0) + 5;
+                    }
+                });
+            });
+            alive.forEach(ai => {
+                const p = ai.personality;
+                G._aiChatQueue.push({ name: ai.name, text: ai.emotionLevel > 60 ? p.phrases.nervous : p.phrases.idle, color: ai.color });
+            });
+            alive.forEach(ai => {
+                const p = ai.personality;
+                const recentSight = ai.seenPlayers.filter(s => Date.now() - s.time < 60000);
+                if (recentSight.length) {
+                    const s = recentSight[recentSight.length - 1];
+                    const seen = G.players.find(q => q.id === s.id);
+                    if (seen && seen.alive) {
+                        const txt = p.phrases.report.replace('{r}', s.room >= 0 ? ROOMS[s.room].name : '通路').replace('{v}', seen.name);
+                        G._aiChatQueue.push({ name: ai.name, text: txt, color: ai.color });
+                    }
+                }
+                let maxSus = -1, maxId = -1;
+                for (const [id, sc] of Object.entries(ai.suspicionScores)) {
+                    const target = G.players.find(q => q.id === +id);
+                    if (target && target.alive && +id !== ai.id && sc > maxSus) { maxSus = sc; maxId = +id; }
+                }
+                if (maxSus > 10) {
+                    const target = G.players.find(q => q.id === maxId);
+                    if (target) {
+                        let txt;
+                        if (ai.role === 'traitor' && target.role === 'traitor') {
+                            txt = p.phrases.defend.replace('{r}', ai.alibi || '通路');
+                        } else {
+                            txt = p.phrases.accuse.replace('{t}', target.name);
+                        }
+                        G._aiChatQueue.push({ name: ai.name, text: txt, color: ai.color });
+                        alive.forEach(other => {
+                            if (other.id !== ai.id && Math.random() < other.personality.suspiciousness * 0.5) {
+                                G._aiChatQueue.push({ name: other.name, text: other.personality.phrases.agree, color: other.color });
+                            }
+                        });
+                    }
+                }
+                const accusers = alive.filter(q => q.id !== ai.id && (q.suspicionScores[ai.id] || 0) > 10);
+                if (accusers.length) {
+                    G._aiChatQueue.push({ name: ai.name, text: p.phrases.defend.replace('{r}', ai.alibi || '不明'), color: ai.color });
+                }
+            });
+            alive.filter(a => a.role === 'traitor').forEach(ai => {
+                const innocents = alive.filter(q => q.role === 'crew');
+                if (innocents.length) {
+                    const target = innocents[Math.floor(Math.random() * innocents.length)];
+                    G._aiChatQueue.push({ name: ai.name, text: ai.personality.phrases.suspect.replace('{t}', target.name), color: ai.color });
+                    alive.forEach(q => { if (q.id !== ai.id) q.suspicionScores[target.id] = (q.suspicionScores[target.id] || 0) + 10; });
+                }
+            });
+            if (G._aiChatQueue.length < 5) {
+                alive.forEach(ai => {
+                    const others = alive.filter(q => q.id !== ai.id);
+                    if (others.length) {
+                        const t = others[Math.floor(Math.random() * others.length)];
+                        G._aiChatQueue.push({ name: ai.name, text: ai.personality.phrases.suspect.replace('{t}', t.name), color: ai.color });
+                    }
+                });
+            }
+            shuffle(G._aiChatQueue);
+        }
+        function refreshChatOptions() {
+            const sel = document.getElementById('chat-select'); sel.innerHTML = '';
+            const alive = G.players.filter(p => p.alive && !p.isPlayer);
+            const opts = ['何も見てない', '怪しい人がいる', '自分は潔白だ', 'タスクをしていた', 'スキップしたい'];
+            alive.forEach(a => { opts.push(a.name + 'が怪しい'); });
+            opts.forEach(o => { const op = document.createElement('option'); op.value = o; op.textContent = o; sel.appendChild(op); });
+        }
+        function sendPlayerChat() {
+            const sel = document.getElementById('chat-select');
+            addChatMsg('YOU', sel.value, '#00e676');
+            // Affect AI suspicion
+            const alive = G.players.filter(p => p.alive && !p.isPlayer);
+            alive.forEach(ai => {
+                if (sel.value.includes(ai.name)) {
+                    ai.emotionLevel += 15;
+                    // Others update suspicion
+                    alive.forEach(q => { if (q.id !== ai.id) q.suspicionScores[ai.id] = (q.suspicionScores[ai.id] || 0) + 8; });
+                }
+            });
+        }
+        // ===== VOTING =====
+        function startVoting() {
+            G.votingActive = true; G.votes = {};
+            document.getElementById('vote-start-btn').style.display = 'none';
+            const panel = document.getElementById('vote-panel');
+            const cards = document.getElementById('vote-cards'); cards.innerHTML = '';
+            G.players.forEach(p => {
+                const card = document.createElement('div');
+                card.className = 'vote-card' + (p.alive ? '' : ' dead');
+                card.innerHTML = '<div class="avatar" style="background:' + p.color + '">' + p.emoji + '</div><div class="vname">' + p.name + '</div><div class="votes" id="vc-' + p.id + '"></div>';
+                if (p.alive && G.players[0].alive) card.onclick = () => castVote(p.id);
+                cards.appendChild(card);
+            });
+            const skip = document.createElement('div');
+            skip.className = 'vote-card'; skip.id = 'skip-vote';
+            skip.innerHTML = '<div class="vname">⏭ スキップ</div><div class="votes" id="vc-skip"></div>';
+            if (G.players[0].alive) skip.onclick = () => castVote('skip');
+            cards.appendChild(skip);
+            panel.classList.add('active');
+            // AI votes after delay
+            setTimeout(aiVote, 1500);
+        }
+        function castVote(targetId) {
+            if (G.votes['player']) return;
+            G.votes['player'] = targetId;
+            updateVoteDisplay();
+        }
+        function aiVote() {
+            const alive = G.players.filter(p => p.alive && !p.isPlayer);
+            alive.forEach(ai => {
+                let maxSus = -1, maxId = 'skip';
+                for (const [id, sc] of Object.entries(ai.suspicionScores)) {
+                    const t = G.players.find(q => q.id === +id);
+                    if (t && t.alive && +id !== ai.id && sc > maxSus) { maxSus = sc; maxId = +id; }
+                }
+                // Traitor: don't vote for fellow traitor
+                if (ai.role === 'traitor') {
+                    const t = G.players.find(q => q.id === maxId);
+                    if (t && t.role === 'traitor') {
+                        const innocents = G.players.filter(q => q.alive && q.id !== ai.id && q.role === 'crew');
+                        maxId = innocents.length ? innocents[Math.floor(Math.random() * innocents.length)].id : 'skip';
+                    }
+                }
+                if (maxSus < 20 && Math.random() < 0.3) maxId = 'skip';
+                // Personality: ビビり tends to follow majority
+                if (ai.personality && ai.personality.type === 'ビビり') {
+                    const voteCounts = {}; Object.values(G.votes).forEach(v => { voteCounts[v] = (voteCounts[v] || 0) + 1; });
+                    const top = Object.entries(voteCounts).sort((a, b) => b[1] - a[1])[0];
+                    if (top && Math.random() < 0.6) maxId = isNaN(top[0]) ? top[0] : +top[0];
+                }
+                G.votes[ai.id] = maxId;
+            });
+            updateVoteDisplay();
+            setTimeout(resolveVote, 2000);
+        }
+        function aiVoteOnly() {
+            G.votingActive = true; G.votes = {}; aiVote();
+        }
+        function updateVoteDisplay() {
+            const counts = {}; Object.values(G.votes).forEach(v => { const k = String(v); counts[k] = (counts[k] || 0) + 1; });
+            G.players.forEach(p => { const el = document.getElementById('vc-' + p.id); if (el) el.textContent = counts[String(p.id)] ? '🗳×' + counts[String(p.id)] : ''; });
+            const skip = document.getElementById('vc-skip'); if (skip) skip.textContent = counts['skip'] ? '🗳×' + counts['skip'] : '';
+        }
+        function resolveVote() {
+            const counts = {}; Object.values(G.votes).forEach(v => { const k = String(v); counts[k] = (counts[k] || 0) + 1; });
+            let maxV = 0, maxK = 'skip', tie = false;
+            for (const [k, v] of Object.entries(counts)) { if (v > maxV) { maxV = v; maxK = k; tie = false; } else if (v === maxV) tie = true; }
+            document.getElementById('vote-panel').classList.remove('active');
+            G.votingActive = false;
+            if (tie || maxK === 'skip') {
+                addSystemMsg('投票結果：誰も追放されなかった。');
+            } else {
+                const ejected = G.players.find(p => p.id === +maxK);
+                if (ejected) {
+                    ejected.alive = false;
+                    const wasTraitor = ejected.role === 'traitor';
+                    addSystemMsg('━━ ' + ejected.name + 'が追放された。━━');
+                    addSystemMsg(wasTraitor ? '✅ ' + ejected.name + 'は【裏切り者】だった！' : '❌ ' + ejected.name + 'は【クルー】だった…');
+                    // Update relationships
+                    G.players.forEach(p => {
+                        if (p.alive && p.id !== ejected.id) {
+                            if (!wasTraitor) p.emotionLevel += 20;// guilt
+                            p.relationships[ejected.id] = (p.relationships[ejected.id] || 50) - (wasTraitor ? 0 : 20);
+                        }
+                    });
+                }
+            }
+            checkWin();
+            if (!G.gameOver) {
+                setTimeout(() => {
+                    G.phase = 'explore';
+                    document.getElementById('phase-label').textContent = 'EXPLORATION';
+                    document.getElementById('chat-input-area').classList.remove('active');
+                    document.getElementById('emergency-btn').style.display = 'block';
+                }, 2000);
+            }
+        }
+        // ===== WIN CHECK =====
+        function checkWin() {
+            if (G.gameOver) return;
+            const aliveCrew = G.players.filter(p => p.alive && p.role === 'crew');
+            const aliveTraitors = G.players.filter(p => p.alive && p.role === 'traitor');
+            if (aliveTraitors.length === 0) { endGame('crew', '全ての裏切り者が排除された！クルーの勝利！'); }
+            else if (aliveTraitors.length >= aliveCrew.length) { endGame('traitor', '裏切り者が制圧した…ステーション陥落。'); }
+            else if (G.completedTasks >= G.totalTasks) { endGame('crew', '全タスク完了！クルーの勝利！'); }
+        }
+        function endGame(winner, msg) {
+            G.gameOver = true; G.phase = 'gameover';
+            const ol = document.getElementById('overlay'); ol.classList.add('active');
+            document.getElementById('overlay-title').textContent = winner === 'crew' ? '🎉 CREW VICTORY' : '💀 TRAITOR VICTORY';
+            document.getElementById('overlay-title').style.color = winner === 'crew' ? 'var(--success)' : 'var(--danger)';
+            document.getElementById('overlay-text').textContent = msg;
+            addSystemMsg(msg);
+        }
+        function closeOverlay() {
+            document.getElementById('overlay').classList.remove('active');
+            G.round++;
+            // Preserve relationships across rounds
+            const rels = {}; G.players.forEach(p => { rels[p.id] = p.relationships; });
+            setupRound();
+            G.players.forEach(p => { if (rels[p.id]) Object.assign(p.relationships, rels[p.id]); });
+        }
+        // ===== CHAT =====
+        function addSystemMsg(text) {
+            const div = document.createElement('div'); div.className = 'chat-msg system'; div.textContent = text;
+            document.getElementById('chat-log').appendChild(div);
+            document.getElementById('chat-log').scrollTop = 99999;
+        }
+        function addChatMsg(name, text, color) {
+            const div = document.createElement('div'); div.className = 'chat-msg' + (name === 'YOU' ? ' player' : '');
+            div.innerHTML = '<div class="name" style="color:' + color + '">' + name + '</div>' + text;
+            document.getElementById('chat-log').appendChild(div);
+            document.getElementById('chat-log').scrollTop = 99999;
+        }
+        // ===== RANDOM EVENTS =====
+        function checkRandomEvent() {
+            if (G.phase !== 'explore' || Math.random() > 0.001) return;
+            const events = [
+                { name: '停電', msg: '⚡ 停電発生！視界が狭くなった…', effect: () => { G.sabotage = 'blackout'; setTimeout(() => { G.sabotage = null; addSystemMsg('電力が復旧した。'); }, 10000); } },
+                { name: '通信障害', msg: '📡 通信障害！チャットが一時的に使えない', effect: () => { G.sabotage = 'comms'; setTimeout(() => { G.sabotage = null; addSystemMsg('通信が復旧した。'); }, 8000); } },
+                { name: 'センサー異常', msg: '🔍 センサー異常！全員の位置が不明に…', effect: () => { G.sabotage = 'sensors'; setTimeout(() => { G.sabotage = null; addSystemMsg('センサーが復旧した。'); }, 8000); } }
+            ];
+            const ev = events[Math.floor(Math.random() * events.length)];
+            addSystemMsg(ev.msg); ev.effect();
+        }
+        // ===== RENDER =====
+        function render() {
+            const scaleX = canvas.width / 960, scaleY = canvas.height / 600;
+            ctx.save(); ctx.scale(scaleX, scaleY);
+            // BG
+            ctx.fillStyle = '#050816'; ctx.fillRect(0, 0, 960, 600);
+            // Station floor
+            ctx.fillStyle = '#0c1020'; ctx.fillRect(STATION.x, STATION.y, STATION.w, STATION.h);
+            ctx.strokeStyle = '#1a2444'; ctx.lineWidth = 2; ctx.strokeRect(STATION.x, STATION.y, STATION.w, STATION.h);
+            // Room zones (visual labels on the floor)
+            ROOMS.forEach((r, i) => {
+                ctx.fillStyle = r.col; ctx.fillRect(r.x, r.y, r.w, r.h);
+                ctx.strokeStyle = '#1a244466'; ctx.lineWidth = 1; ctx.setLineDash([6, 4]); ctx.strokeRect(r.x, r.y, r.w, r.h); ctx.setLineDash([]);
+                ctx.fillStyle = '#ffffff33'; ctx.font = '12px Orbitron,sans-serif';
+                ctx.fillText(r.name, r.x + 10, r.y + 20);
+            });
+            // Tasks
+            G.tasks.forEach(t => {
+                if (!t.done) {
+                    ctx.fillStyle = '#ffab0088'; ctx.beginPath(); ctx.arc(t.x, t.y, 8, 0, Math.PI * 2); ctx.fill();
+                    ctx.fillStyle = '#ffab00'; ctx.font = '8px sans-serif'; ctx.fillText('!', t.x - 2, t.y + 3);
+                } else {
+                    ctx.fillStyle = '#00e67644'; ctx.beginPath(); ctx.arc(t.x, t.y, 6, 0, Math.PI * 2); ctx.fill();
+                }
+            });
+            // Dead bodies
+            G.deadBodies.forEach(b => {
+                ctx.fillStyle = '#ff1744'; ctx.beginPath(); ctx.arc(b.x, b.y, 10, 0, Math.PI * 2); ctx.fill();
+                ctx.fillStyle = '#fff'; ctx.font = '10px sans-serif'; ctx.fillText('☠', b.x - 5, b.y + 4);
+            });
+            // Blackout overlay
+            if (G.sabotage === 'blackout' && G.players[0].alive) {
+                ctx.fillStyle = 'rgba(0,0,0,0.85)'; ctx.fillRect(0, 0, 960, 600);
+                const p = G.players[0];
+                const grd = ctx.createRadialGradient(p.x, p.y, 10, p.x, p.y, 80);
+                grd.addColorStop(0, 'rgba(0,0,0,0)'); grd.addColorStop(1, 'rgba(0,0,0,0)');
+                ctx.globalCompositeOperation = 'destination-out';
+                ctx.fillStyle = grd; ctx.fillRect(p.x - 80, p.y - 80, 160, 160);
+                ctx.globalCompositeOperation = 'source-over';
+            }
+            // Players
+            G.players.forEach(p => {
+                if (!p.alive) return;
+                // Body
+                ctx.fillStyle = p.color; ctx.beginPath(); ctx.arc(p.x, p.y, p.radius, 0, Math.PI * 2); ctx.fill();
+                // Glow
+                ctx.shadowColor = p.color; ctx.shadowBlur = 12;
+                ctx.beginPath(); ctx.arc(p.x, p.y, p.radius, 0, Math.PI * 2); ctx.fill();
+                ctx.shadowBlur = 0;
+                // Visor
+                ctx.fillStyle = '#aaddff';
+                ctx.beginPath(); ctx.ellipse(p.x + 4, p.y - 3, 6, 5, 0, 0, Math.PI * 2); ctx.fill();
+                // Name
+                ctx.fillStyle = '#fff'; ctx.font = 'bold 9px sans-serif'; ctx.textAlign = 'center';
+                ctx.fillText(p.name, p.x, p.y - 20); ctx.textAlign = 'start';
+                // Traitor indicator for player
+                if (p.isPlayer && p.role === 'traitor') {
+                    G.players.forEach(q => {
+                        if (q.role === 'traitor' && q.id !== p.id && q.alive) {
+                            ctx.strokeStyle = '#ff174444'; ctx.lineWidth = 1; ctx.setLineDash([4, 4]);
+                            ctx.beginPath(); ctx.moveTo(p.x, p.y); ctx.lineTo(q.x, q.y); ctx.stroke();
+                            ctx.setLineDash([]);
+                        }
+                    });
+                }
+            });
+            ctx.restore();
+            // Minimap
+            renderMinimap();
+        }
+        function renderMinimap() {
+            miniCtx.fillStyle = '#0a0e1acc'; miniCtx.fillRect(0, 0, 140, 100);
+            const sx = 140 / 960, sy = 100 / 600;
+            miniCtx.fillStyle = '#0c102066'; miniCtx.fillRect(STATION.x * sx, STATION.y * sy, STATION.w * sx, STATION.h * sy);
+            ROOMS.forEach(r => { miniCtx.fillStyle = '#1a244466'; miniCtx.fillRect(r.x * sx, r.y * sy, r.w * sx, r.h * sy); });
+            if (G.sabotage !== 'sensors') {
+                G.players.forEach(p => {
+                    if (!p.alive) return;
+                    miniCtx.fillStyle = p.color; miniCtx.beginPath(); miniCtx.arc(p.x * sx, p.y * sy, 2, 0, Math.PI * 2); miniCtx.fill();
+                });
+            }
+        }
+        // ===== GAME LOOP =====
+        function gameLoop(ts) {
+            if (G.phase === 'explore') {
+                movePlayer(); G.players.filter(p => !p.isPlayer).forEach(moveAI);
+                updateActionBtn(); checkRandomEvent();
+            }
+            render();
+            animId = requestAnimationFrame(gameLoop);
+        }
+        // INIT
+        window.addEventListener('DOMContentLoaded', () => { createStars(); });
+    </script>
+</body>
+
+</html>
